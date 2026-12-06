@@ -4,6 +4,7 @@
 
 inserror = " [ERROR] Incorrect instruction: opCodeError "                  #opcode is not recognized
 lenerror = " [ERROR] Incorrect instruction: lengthError "                  #the length of the line itself falls out of a possible instruction boundary
+stxerror = " [ERROR] Incorrect instruction: syntaxError "                  #wrong syntax is used for the current configuration
 argerror = " [ERROR] Incorrect instruction argument(s): argumentError "    #general argument is incorrectly given
 regerror = " [ERROR] Incorrect instruction argument(s): registerError "    #the register argument is not recognized
 valerror = " [ERROR] Incorrect instruction argument(s): valueError "       #the value given in the argument reaches beyond its bitlimit
@@ -12,26 +13,30 @@ errorList = []
 errors = []
 
 def register(reg):
-    if reg == "rax":
-        return "b0000"
-    elif reg == "rbx":
-        return "b0001"
-    elif reg == "rcx":
-        return "b0010"
-    elif reg == "rdx":
-        return "b0011"
-    elif reg == "r1x":
-        return "b0100"
-    elif reg == "r2x":
-        return "b0101"
-    elif reg == "r3x":
-        return "b0110"
-    elif reg == "r4x":
-        return "b0111"
-    elif reg.isdecimal() or reg[0:2] == "0b" or reg[0:2] == "0x" or (reg[1:].isdecimal() and reg[0] == "-"):
-        return reg
-    else:
-        return "N/A"
+    match reg:
+        case "rax":
+            return "b0000"
+        case "rbx":
+            return "b0001"
+        case "rcx":
+            return "b0010"
+        case "rdx":
+            return "b0011"
+        case "r1x":
+            return "b0100"
+        case "r2x":
+            return "b0101"
+        case "r3x":
+            return "b0110"
+        case "r4x":
+            return "b0111"
+        case _:
+            if reg.isdecimal() or reg[0:2] == "0b" or reg[0:2] == "0x" or (reg[1:].isdecimal() and reg[0] == "-"):
+                return reg
+            elif reg == "":
+                return "N/A,empty"
+            else:
+                return "N/A"
 
 def hex2dec(num): # is literally just int(num, 16) ???
     for q in range(10):
@@ -139,75 +144,86 @@ while rawLine:
                 movSta = exactbit(twoscomp(movSta, 16), 16)
                 code = "0000"+"1"+movDest[1:5]+movSta+7*"0"
 
-    elif inst == "ART":     #arithmetic instruction: 1, 0001                ART mth rg1 rg2
-        if length != 15:
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
+    elif inst == "ART":     #arithmetic instruction: 1, 0001                ART mth rg1 rg2; REFACTOR V2 COMPLETE
+        if len(contents) != 4:
+            code = mkerror(lenerror, "incorrect amount of arguments")
         else:
-            artIns = line[4:7]
-            artDest = line[8:11]
-            artOp = line[12:15]
+            artIns = contents[1]
+            artDest = contents[2]
+            artOp = contents[3]
 
-            if artIns == "add":
-                artIns = "00"
-            elif artIns == "sub":
-                artIns = "01"
-            elif artIns == "mul":
-                artIns = "10"
-            elif artIns == "div":
-                artIns = "11"
-            else:
-                artIns = "N/A"
+            match artIns:
+                case "add":
+                    artIns = "00"
+                case "sub":
+                    artIns = "01"
+                case "mul":
+                    artIns = "10"
+                case "div":
+                    artIns = "11"
+                case _:
+                    artIns = "N/A,op"
+
             artDest = register(artDest)
             artOp = register(artOp)
 
-            if artIns == "N/A":
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
-            elif artDest == "N/A" or artOp == "N/A" or str.isdecimal(artDest) or str.isdecimal(artOp):
-                errors.append(str(lineNo+1)+regerror+"\n")
-                code = "N/A"
+            if artIns == "N/A,op":
+                code = mkerror(argerror, "arithmetic operation unrecognizable")
+            elif artDest == "N/A" or artDest.isdecimal():
+                code = mkerror(regerror, "main operand register unrecognizable")
+            elif artOp == "N/A" or artOp.isdecimal():
+                code = mkerror(regerror, "secondary operand register unrecognizable")
             else:
-                code = "0001"+artIns+artDest[1:5]+artOp[1:5]+"000000000000000000"
+                code = "0001"+artIns+artDest[1:5]+artOp[1:5]+"0"*18
 
-    elif inst == "LGC":     #logic instruction: 2, 0010                     LGC lgc rg1 rg2; LGC not reg;
-        if length != 15 and length != 11:
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
+    elif inst == "LGC":     #logic instruction: 2, 0010                     LGC lgc rg1 rg2; LGC not reg; REFACTOR V2 COMPLETE
+        if len(contents) != 4 and len(contents) != 3:
+            code = mkerror(lenerror, "incorrect amount of arguments")
         else:
-            lgcIns = line[4:7]
-            lgcDest = line[8:11]
-            lgcOp = line[12:15]
+            lgcIns = contents[1]
+            lgcDest = contents[2]
+            try:
+                lgcOp = contents[3]
+            except IndexError:
+                lgcOp = "N/A,omit"
 
-            if lgcIns == "and":
-                lgcIns = "00"
-            elif lgcIns == "_or":
-                lgcIns = "01"
-            elif lgcIns == "xor":
-                lgcIns = "10"
-            elif lgcIns == "not":
-                lgcIns = "11"
-            else:
-                lgcIns = "N/A"
+            match lgcIns:
+                case "and":
+                    lgcIns = "00"
+                case "or":
+                    lgcIns = "01"
+                case "xor":
+                    lgcIns = "10"
+                case "not":
+                    lgcIns = "11"
+                case _:
+                    lgcIns = "N/A,op"
+
             lgcDest = register(lgcDest)
-            lgcOp = register(lgcOp)
 
-            if lgcIns == "N/A":
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
-            elif lgcOp != "N/A" and lgcIns == "11":
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
-            elif lgcOp == "N/A" and lgcIns == "11":
-                code = "0010"+lgcIns+lgcDest[1:5]+"0000000000000000000000"
-            elif lgcDest == "N/A" or lgcOp == "N/A" or str.isdecimal(lgcDest) or str.isdecimal(lgcOp):
-                errors.append(str(lineNo+1)+regerror+"\n")
-                code = "N/A"
+            if lgcIns == "11":
+                if lgcOp != "N/A,omit":
+                    code = mkerror(stxerror, "'LGC not' syntax does not require secondary operand register")
+                elif lgcDest == "N/A" or lgcDest.isdecimal():
+                    code = mkerror(regerror, "main operand register unrecognizable")
+                else:
+                    code = "0010"+lgcIns+lgcDest[1:]+22*"0"
+            elif lgcIns == "00" or lgcIns == "01" or lgcIns == "10":
+                if lgcOp == "N/A,omit":
+                    code = mkerror(stxerror, "'LGC and/or/xor' syntax requires secondary operand register")
+                else:
+                    lgcOp = register(lgcOp)
+                    if lgcDest == "N/A" or lgcDest.isdecimal():
+                        code = mkerror(regerror, "main operand register unrecognizable")
+                    elif lgcOp == "N/A" or lgcOp.isdecimal():
+                        code = mkerror(regerror, "secondary operand register unrecognizable")
+                    else:
+                        code = "0010"+lgcIns+lgcDest[1:]+lgcOp[1:]+18*"0"
             else:
-                code = "0010"+lgcIns+lgcDest[1:5]+lgcOp[1:5]+"000000000000000000"
+                code = mkerror(argerror, "logic operation unrecognizable")          
 
     elif inst == "JMP":     #process branch (jump) instruction: 3, 0011     JMP i cnd rg1 rg2; REFACTOR V2 COMPLETE
-        if len(contents) < 3 or len(contents) > 5:
+        if len(contents) != 3 and len(contents) != 5:
             code = mkerror(lenerror, "incorrect amount of arguments")
         else:
             jmpAddr = contents[1]
@@ -236,7 +252,9 @@ while rawLine:
             if jmpCnd == "imd" and len(contents) == 3: #if immediate, registers do not need changing; the entire rest of the instruction is represented
                 jmpCnd = "100000000000000"
             elif jmpCnd == "imd" and len(contents) != 3:
-                jmpCnd = "N/A"
+                jmpCnd = "N/A,imdstx"
+            elif jmpCnd != "imd" and len(contents) == 3:
+                jmpCnd = "N/A,stx"
             else:
                 match jmpCnd[0]: #is_zero
                     case "n":
@@ -284,62 +302,79 @@ while rawLine:
                 code = mkerror(argerror, "jump condition unrecognizable")
             elif jmpAddr == "N/A,val":
                 code = mkerror(valerror, "line address out of bounds")
-            elif jmpRg1 == "N/A" or jmpRg2 == "N/A":
-                code = mkerror(regerror, "register(s) unrecognizable")
+            elif jmpCnd == "N/A,imdstx":
+                code = mkerror(stxerror, "immediate 'JMP' instruction does not require any registers")
+            elif jmpCnd == "N/A,stx":
+                code = mkerror(stxerror, "non-immediate 'JMP' instruction requires 2 registers")
+            elif jmpRg1 == "N/A":
+                code = mkerror(regerror, "first register unrecognizable")
+            elif jmpRg2 == "N/A":
+                code = mkerror(regerror, "second register unrecognizable")
             else:
-                code = "0011"+jmpAddr+jmpCnd+jmpRg1[1:5]+jmpRg2[1:5]
+                code = "0011"+jmpAddr+jmpCnd+jmpRg1[1:]+jmpRg2[1:]
 
-    elif inst == "IDC":     #in/decrement instruction: 4, 0100              IDC dir reg
-        if length != 11:
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
+    elif inst == "IDC":     #in/decrement instruction: 4, 0100              IDC dir reg; REFACTOR V2 COMPLETE
+        if len(contents) != 3:
+            code = mkerror(lenerror, "incorrect amount of arguments")
         else:
-            idcDir = line[4:7]
-            idcReg = line[8:11]
+            idcDir = contents[1]
+            idcReg = contents[2]
+
+            match idcDir:
+                case "inc":
+                    idcDir = "1"
+                case "dec":
+                    idcDir = "0"
+                case _:
+                    idcDir = "N/A"
 
             idcReg = register(idcReg)
 
-            if idcDir == "inc":
-                idcDir = "1"
-            elif idcDir == "dec":
-                idcDir = "0"
-            else:
-                idcDir = "N/A"
-
             if idcDir == "N/A":
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
-            elif idcReg == "N/A" or str.isdecimal(idcReg):
-                errors.append(str(lineNo+1)+regerror+"\n")
-                code = "N/A"
+                code = mkerror(argerror, "in/decrement direction unrecognizable")
+            elif idcReg == "N/A":
+                code = mkerror(regerror, "register unrecognizable")
             else:
-                code = "0100"+idcDir+idcReg[1:5]+"00000000000000000000000"
+                code = "0100"+idcDir+idcReg[1:]+23*"0"
 
-    elif inst == "CAP":     #bitcapping instruction: 5, 0101                CAP reg b ln
-        if length < 11 or length > 12:
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
+    elif inst == "CAP":     #bitcapping instruction: 5, 0101                CAP reg b ln; REFACTOR V2 COMPLETE
+        if len(contents) != 4:
+            code = mkerror(lenerror, "incorrect amount of arguments")
         else:
-            capReg = register(line[4:7])
-            capBgn = line[8]
-            capLen = line[10:length]
+            capReg = register(contents[1])
+            capBgn = contents[2]
+            capLen = contents[3]
 
-            if capReg == "N/A" or str.isdecimal(capReg):
-                errors.append(str(lineNo+1)+regerror+"\n")
-                code = "N/A"
-            elif int(capLen) > 15:
-                errors.append(str(lineNo+1)+valerror+"\n")
-                code = "N/A"
-            elif int(capBgn, 16) == "N/A" or line[9] != " ":
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
+            try:
+                capBgn = int(capBgn, 16)
+                if capBgn > 15 or capBgn < 0:
+                    capBgn = "N/A,val"
+                else:
+                    capBgn = exactbit(capBgn, 4)
+            except ValueError:
+                capBgn = "N/A,base"
+
+            try:
+                capLen = int(capLen)
+                if capLen > 15 or capLen < 0:
+                    capLen = "N/A,val"
+                else:
+                    capLen = exactbit(capLen, 4)
+            except ValueError:
+                capLen = "N/A,base"
+
+            if capReg == "N/A":
+                code = mkerror(regerror, "register unrecognizable")
+            elif capBgn == "N/A,base":
+                code = mkerror(argerror, "bitcap beginning bit unrecognizable")
+            elif capBgn == "N/A,val":
+                code = mkerror(valerror, "bitcap beginning bit out of range")
+            elif capLen == "N/A,base":
+                code = mkerror(argerror, "bitcap length unrecognizable")
+            elif capLen == "N/A,val":
+                code = mkerror(valerror, "bitcap length out of range")
             else:
-                capBgn = exactbit(int(capBgn, 16), 4)
-
-                capLen = bin(int(capLen))[2:len(bin(int(capLen)))]
-                capLen = str((4-len(capLen))*"0"+str(capLen))
-                
-                code = "0101"+capReg[1:5]+capBgn+capLen+"0000000000000000"
+                code = "0101"+capReg[1:]+capBgn+capLen+16*"0"
 
     elif inst == "SHF":     #bitshifting instruction: 6, 0110               SHF reg dir val
         if length < 13 or length > 14:
@@ -533,7 +568,10 @@ if len(errorList) > 0:
     for err in errors:
         print(err, end="")
     encodedFile = open("encoded.txt", "w")
-    encodedFile.write("Errors have been found in the original code! Fix them first, then run again.")
+    encodedFile.write("Error(s) have been found in the original code! Fix them first, then run again.\n")
+    encodedFile.write("List of error(s):\n")
+    for err in errors:
+        encodedFile.write("Line #"+err)
     encodedFile.close()
 else:
     print(f"Assembly completed flawlessly: {lineNo} line(s), {(lineNo)*4} byte(s)")
