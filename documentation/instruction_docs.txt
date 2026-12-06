@@ -122,9 +122,9 @@ COBALT-16 Instruction Set - Dictionary and explanations
  		opt: Operation type (specifies the calculation used between the two values)
 		- Possible entries: 
 			and - bitwise AND operation
-			_or - bitwise OR operation
+			or - bitwise OR operation
 			xor - bitwise XOR operation
- 		- Decoded position: [and, _or, xor] -> [00, 01, 10] @ 'tt'
+ 		- Decoded position: [and, or, xor] -> [00, 01, 10] @ 'tt'
 
  		rg1: First operand register (result of the operation is also stored here)
  		- Possible entries: registers
