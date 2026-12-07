@@ -15,21 +15,21 @@ errors = []
 def register(reg):
     match reg:
         case "rax":
-            return "b0000"
+            return "R0000"
         case "rbx":
-            return "b0001"
+            return "R0001"
         case "rcx":
-            return "b0010"
+            return "R0010"
         case "rdx":
-            return "b0011"
+            return "R0011"
         case "r1x":
-            return "b0100"
+            return "R0100"
         case "r2x":
-            return "b0101"
+            return "R0101"
         case "r3x":
-            return "b0110"
+            return "R0110"
         case "r4x":
-            return "b0111"
+            return "R0111"
         case _:
             if reg.isdecimal() or reg[0:2] == "0b" or reg[0:2] == "0x" or (reg[1:].isdecimal() and reg[0] == "-"):
                 return reg
@@ -37,25 +37,6 @@ def register(reg):
                 return "N/A,empty"
             else:
                 return "N/A"
-
-def hex2dec(num): # is literally just int(num, 16) ???
-    for q in range(10):
-        if num == str(q):
-            return str(num)
-    if num == "A":
-        return "10"
-    elif num == "B":
-        return "11"
-    elif num == "C":
-        return "12"
-    elif num == "D":
-        return "13"
-    elif num == "E":
-        return "14"
-    elif num == "F":
-        return "15"
-    else:
-        return "N/A"
 
 def exactbit(val, bits):
     val = int(val)
@@ -104,13 +85,18 @@ while rawLine:
 
     mnemonic = rawLine.strip()
     comment = mnemonic.find("#")    #comment deletion
-    if comment != -1:
+    if comment == 0:
+        mnemonic = ""
+    elif comment != -1:
         mnemonic = mnemonic[0:comment-1]
 
     line = mnemonic
-    inst = line[0:3]
     length = len(line)
     contents = line.split()
+    try:
+        inst = contents[0]
+    except IndexError:
+        inst = ""
 
     if inst == "MOV":       #move instruction: 0, 0000                      MOV rg1 rg2; MOV rg1 val; REFACTOR V2 COMPLETE
         if len(contents) != 3:
@@ -120,7 +106,7 @@ while rawLine:
             movSta = contents[2]
 
             if convbases(register(movSta)) == "N/A,base": # movSta is a register
-                movSta = register(movSta) # b0001 - b0111
+                movSta = register(movSta) # R0001 - R0111
             elif convbases(register(movSta)) == "N/A,digit": #movSta is a value, but incorrectly defined in it's base
                 movSta = "N/A,digit"
             elif convbases(register(movSta)) == "N/A,def": #movSta is given incorrectly, not available at all
@@ -136,7 +122,7 @@ while rawLine:
                 code = mkerror(regerror, "destination register unrecognizable")
             elif movSta == "N/A,digit":
                 code = mkerror(valerror, "value incorrectly defined")
-            elif str(movSta)[0] == "b": # if MOV A. (start -> dest)
+            elif str(movSta)[0] == "R": # if MOV A. (start -> dest)
                 code = "0000"+"0"+movDest[1:5]+movSta[1:5]+19*"0"
             elif int(movSta) > 65535 or int(movSta) < -32768:
                 code = mkerror(valerror, "value defined is out of bounds")
@@ -169,12 +155,12 @@ while rawLine:
 
             if artIns == "N/A,op":
                 code = mkerror(argerror, "arithmetic operation unrecognizable")
-            elif artDest == "N/A" or artDest.isdecimal():
+            elif artDest == "N/A" or artDest[0] != "R":
                 code = mkerror(regerror, "main operand register unrecognizable")
-            elif artOp == "N/A" or artOp.isdecimal():
+            elif artOp == "N/A" or artOp[0] != "R":
                 code = mkerror(regerror, "secondary operand register unrecognizable")
             else:
-                code = "0001"+artIns+artDest[1:5]+artOp[1:5]+"0"*18
+                code = "0001"+artIns+artDest[1:]+artOp[1:]+"0"*18
 
     elif inst == "LGC":     #logic instruction: 2, 0010                     LGC lgc rg1 rg2; LGC not reg; REFACTOR V2 COMPLETE
         if len(contents) != 4 and len(contents) != 3:
@@ -204,7 +190,7 @@ while rawLine:
             if lgcIns == "11":
                 if lgcOp != "N/A,omit":
                     code = mkerror(stxerror, "'LGC not' syntax does not require secondary operand register")
-                elif lgcDest == "N/A" or lgcDest.isdecimal():
+                elif lgcDest == "N/A" or lgcDest[0] != "R":
                     code = mkerror(regerror, "main operand register unrecognizable")
                 else:
                     code = "0010"+lgcIns+lgcDest[1:]+22*"0"
@@ -213,9 +199,9 @@ while rawLine:
                     code = mkerror(stxerror, "'LGC and/or/xor' syntax requires secondary operand register")
                 else:
                     lgcOp = register(lgcOp)
-                    if lgcDest == "N/A" or lgcDest.isdecimal():
+                    if lgcDest == "N/A" or lgcDest[0] != "R":
                         code = mkerror(regerror, "main operand register unrecognizable")
-                    elif lgcOp == "N/A" or lgcOp.isdecimal():
+                    elif lgcOp == "N/A" or lgcOp[0] != "R":
                         code = mkerror(regerror, "secondary operand register unrecognizable")
                     else:
                         code = "0010"+lgcIns+lgcDest[1:]+lgcOp[1:]+18*"0"
@@ -306,10 +292,10 @@ while rawLine:
                 code = mkerror(stxerror, "immediate 'JMP' instruction does not require any registers")
             elif jmpCnd == "N/A,stx":
                 code = mkerror(stxerror, "non-immediate 'JMP' instruction requires 2 registers")
-            elif jmpRg1 == "N/A":
-                code = mkerror(regerror, "first register unrecognizable")
-            elif jmpRg2 == "N/A":
-                code = mkerror(regerror, "second register unrecognizable")
+            elif jmpRg1 == "N/A" or convbases(jmpRg1)[0:3] != "N/A":
+                code = mkerror(regerror, "first comparable register unrecognizable")
+            elif jmpRg2 == "N/A" or convbases(jmpRg2)[0:3] != "N/A":
+                code = mkerror(regerror, "second comparable register unrecognizable")
             else:
                 code = "0011"+jmpAddr+jmpCnd+jmpRg1[1:]+jmpRg2[1:]
 
@@ -332,7 +318,7 @@ while rawLine:
 
             if idcDir == "N/A":
                 code = mkerror(argerror, "in/decrement direction unrecognizable")
-            elif idcReg == "N/A":
+            elif idcReg == "N/A" or idcReg[0] != "R":
                 code = mkerror(regerror, "register unrecognizable")
             else:
                 code = "0100"+idcDir+idcReg[1:]+23*"0"
@@ -363,7 +349,7 @@ while rawLine:
             except ValueError:
                 capLen = "N/A,base"
 
-            if capReg == "N/A":
+            if capReg == "N/A" or capReg[0] != "R":
                 code = mkerror(regerror, "register unrecognizable")
             elif capBgn == "N/A,base":
                 code = mkerror(argerror, "bitcap beginning bit unrecognizable")
@@ -405,8 +391,73 @@ while rawLine:
                     code = "N/A"
                     errors.append(str(lineNo+1)+argerror+"\n")
 
-    elif inst == "MEM":     #memory access instruction: 7, 0111             MEM pin rg1 rg2; MEM DMP adr val
-        if length != 15 and line[4:7] != "dmp":
+    elif inst == "MEM":     #memory access instruction: 7, 0111             MEM p+ins rg1 rg2; MEM DMP adr val; REFACTOR V2 COMPLETE
+        if len(contents) != 4:
+            code = mkerror(lenerror, "incorrect amount of arguments")
+        elif contents[1] == "dmp": # memory dump
+            dmpAddr = contents[2]
+            dmpVal = contents[3]
+
+            if len(dmpAddr) == 3: # address conversion
+                try:
+                    dmpAddr = int(dmpAddr, 16)
+                    if dmpAddr > 2047:
+                        dmpAddr = "N/A,val"
+                    else:
+                        dmpAddr = exactbit(dmpAddr, 11)
+                except ValueError:
+                    dmpAddr = "N/A,err"
+            else:
+                dmpAddr = "N/A,len"
+
+            dmpVal = convbases(dmpVal)
+
+            if dmpAddr == "N/A,len":
+                code = mkerror(argerror, "invalid address length")
+            elif dmpAddr == "N/A,err":
+                code = mkerror(argerror, "address unrecognizable")
+            elif dmpAddr == "N/A,val":
+                code = mkerror(valerror, "address value out of bounds")
+            elif dmpVal == "N/A,digit":
+                code = mkerror(argerror, "dump value incorrectly defined within its base")
+            elif dmpVal == "N/A,def" or dmpVal == "N/A,base":
+                code = mkerror(argerror, "dump value unrecognizable")
+            else:
+                dmpVal = exactbit(dmpVal, 16)
+                code = "0111"+dmpAddr+dmpVal+"1"
+
+        else: # standard memory access
+            match contents[1][0]: #program data & external data
+                case "d":
+                    memPlc = "0"
+                case "e":
+                    memPlc = "1"
+                case _:
+                    memPlc = "N/A"
+            match contents[1][1:]: #read and store
+                case "re":
+                    memIns = "0"
+                case "st":
+                    memIns = "1"
+                case _:
+                    memIns = "N/A"
+
+            memRg1 = register(contents[2])
+            memRg2 = register(contents[3])
+
+            if memPlc == "N/A":
+                code = mkerror(argerror, "memory partition unrecognizable")
+            elif memIns == "N/A":
+                code = mkerror(argerror, "memory command unrecognizable")
+            elif memRg1 == "N/A" or memRg1[0] != "R":
+                code = mkerror(regerror, "value register unrecognizable")
+            elif memRg2 == "N/A" or memRg2[0] != "R":
+                code = mkerror(regerror, "address register unrecognizable")
+            else:
+                code = "0111"+memPlc+memIns+memRg1[1:]+memRg2[1:]+17*"0"+"1"
+
+
+        """if length != 15 and line[4:7] != "dmp":
             errors.append(str(lineNo+1)+lenerror+"\n")
             code = "N/A"
         elif length < 13 and line[4:7] == "dmp":
@@ -487,7 +538,7 @@ while rawLine:
                     code = "0111"+memPlc+memIns+memOp[1:5]+memAddr[1:5]+"000000000000000000"
             else:
                 errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
+                code = "N/A"""
 
     elif inst == "DSP":     #display access instruction: 8, 1000            DSP i/o reg; REFACTOR V2 COMPLETE
         if len(contents) != 3 and len(contents) != 4:
@@ -515,7 +566,7 @@ while rawLine:
 
             if dspIO == "N/A,arg":
                 code = mkerror(argerror, "dataflow way unrecognizable")
-            elif dspReg == "N/A":
+            elif dspReg == "N/A" or dspReg[0] != "R":
                 code = mkerror(regerror, "address register unrecognizable")
             elif dspImd == "N/A,arg":
                 code = mkerror(argerror, "immediate argument unrecognizable")
