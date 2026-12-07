@@ -13,11 +13,9 @@ COBALT-16 Assembler Documentation - General knowledge and Usage
 
   Capabilities of the assembler:
   	- The mnemonic code in the 'raw.txt' file is allowed to have comments, separated from the instruction itself by a pound (#) sign.
-  	It is expected that between the last argument of the instruction and the pound sign there is exactly 1 space.
-  	*In the future this expectation will be less strict!
 
   	- Error recognizing and displaying, with the line where it was caught.
-  	This allows the user to quickly look back at the line and think about what could have been wrong
+  	This allows the user to quickly look back at the line and think about what could have been wrong.
   	*In the future all errors will be less vague, there will be small explanations of what exactly triggered them!
 
   	- Binary, hexadecimal and decimal value recognition.
@@ -30,8 +28,7 @@ COBALT-16 Assembler Documentation - General knowledge and Usage
   Check before:
   	- whether the 'raw.txt' and 'encoded.txt' files are in the same directory as the assembler 'assembler.py',
   	- your program does not exceed 8192 lines, as there are only that many entries in the process ROM,
-  	- there are no more than 1 empty line between instructions (and that empty line contains no comments),
-  	- if there are any comments, between the end of the instruction and the "#" sign there is exactly 1 space.
+  	- if there are any comments, between the end of the last argument of the instruction and the "#" sign there is at least 1 space of whitespace.
 
   To use:
   	1. Paste your mnemonic code (with or without comments) in the 'raw.txt' file
@@ -53,7 +50,7 @@ COBALT-16 Assembler Documentation - General knowledge and Usage
   	 "[ERROR] Incorrect instruction argument(s): registerError" - An argument which expected a register code did not recognize it, may be because of typo.
   	 "[ERROR] Incorrect instruction argument(s): valueError" - The given value falls out of the expected boundary, may be because of typo or insufficient knowledge.
   	The list of errors also contains the number of line next to each error where it was detected/occurred.
-  	* WIP: in some errors, (for now: MOV, ART, LGC, JMP, IDC, CAP, DSP) the errors will also display info about what exactly was thought to be incorrect.
+  	* WIP: in some errors, (for now: MOV, ART, LGC, JMP, IDC, CAP, MEM, DSP) the errors will also display info about what exactly was thought to be incorrect.
 
 
 To start coding, consult the Instruction Documentation first, to be aware of the Possible entries of each instruction.
