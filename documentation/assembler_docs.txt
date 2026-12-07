@@ -21,7 +21,6 @@ COBALT-16 Assembler Documentation - General knowledge and Usage
   	- Binary, hexadecimal and decimal value recognition.
 	In some instructions, the assembler supports the value to be given in binary, hexadecimal or decimal; binary and hexadecimal values signed by "0b" and "0x" respectively.
 	In a few cases it also allows decimal values to be given in negative, converting it to its positive counterpart with two's complement. Negative and positive distinction is also used to set "dynamic" values, which are based on numbers already determined, e.g. jumping not to specific line, but rather line at a distance of the instruction.
-	*In the future all possible cases of value arguments will support these!
 
 > USAGE:
   

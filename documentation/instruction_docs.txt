@@ -327,7 +327,7 @@ COBALT-16 Instruction Set - Dictionary and explanations
  	B. Halts the process (stops the clock) and writes out the specified exit code ('exc').
  	- Arguments:
  		exc: Exit Code
- 		- Possible entries: decimal (16 bits)
+ 		- Possible entries: binary, hexadecimal, or decimal (16 bits)
  		- Decoded position: @ 'xxxxxxxxxxxxxxxx'
 
 NOTES:
