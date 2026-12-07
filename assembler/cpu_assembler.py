@@ -13,6 +13,9 @@ errorList = []
 errors = []
 
 def register(reg):
+    """Converts registers rax-r4x into their 4-bit format\n
+    Returns binary, signed or unsigned decimal and hexadecimal values unchanged\n
+    Returns N/A,empty when empty value is inputted and returns N/A in all other cases"""
     match reg:
         case "rax":
             return "R0000"
@@ -39,12 +42,16 @@ def register(reg):
                 return "N/A"
 
 def exactbit(val, bits):
+    """Returns a binary string with exact specified bit length from a decimal value"""
     val = int(val)
     val = bin(val)[2:len(bin(val))]
     val = (bits-len(val))*"0"+str(val)
     return val
 
 def convbases(value):
+    """Converts binary and hexadecimal values into decimal\n
+    Returns signed and unsigned decimal values unchanged\n
+    Returns N/A with specification on wrong digits used in specified base, not recognized base and if input is already N/A"""
     if value[0:2] == "0b": # binary
         try:
             return int(value, 2)
@@ -63,14 +70,17 @@ def convbases(value):
         return "N/A,base" # wrong base is used / is not recognized
 
 def mkerror(errorstr, message):
+    """Creates an error in the error list from the specified error string with an explanatory message\n
+    Returns N/A"""
     errors.append(str(lineNo+1)+errorstr+"- "+message+"\n")
     return "N/A"
 
 def twoscomp(value, bits):
+    """Applies two's complement to a value in the specified bit length, returns binary equivalent"""
     if int(value) >= 0 or str(value).isdecimal():
         return value
     else:
-        fval = 2**(int(bits)-1) # -1 = 15 (1111) because -8 +7; -2 = 14 (1110) because -8 +6 | x = value+fval, return x+fval
+        fval = 2**(int(bits)-1)
         return int(value)+2*fval
 
 
@@ -362,34 +372,38 @@ while rawLine:
             else:
                 code = "0101"+capReg[1:]+capBgn+capLen+16*"0"
 
-    elif inst == "SHF":     #bitshifting instruction: 6, 0110               SHF reg dir val
-        if length < 13 or length > 14:
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
+    elif inst == "SHF":     #bitshifting instruction: 6, 0110               SHF reg dir val; REFACTOR V2 COMPLETE
+        if len(contents) != 4:
+            code = mkerror(lenerror, "incorrect amount of arguments")
         else:
-            shfReg = register(line[4:7])
-            shfDir = line[8:11]
-            shfVal = line[12:length]
+            shfReg = register(contents[1])
 
-            if shfReg == "N/A" or str.isdecimal(shfReg):
-                errors.append(str(lineNo+1)+regerror+"\n")
-                code = "N/A"
-            elif shfDir != "dwn" and shfDir != "_up":
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"
-            elif int(shfVal) > 15:
-                errors.append(str(lineNo+1)+valerror+"\n")
-                code = "N/A"
+            match contents[2]:
+                case "dwn":
+                    shfDir = "0"
+                case "up":
+                    shfDir = "1"
+                case _:
+                    shfDir = "N/A"
+
+            try:
+                shfVal = int(contents[3])
+                if shfVal > 15:
+                    shfVal = "N/A,val"
+            except ValueError:
+                shfVal = "N/A,err"
+
+            if shfReg == "N/A" or shfReg[0] != "R":
+                code = mkerror(regerror, "register unrecognizable")
+            elif shfDir == "N/A":
+                code = mkerror(argerror, "shift direction unrecognizable")
+            elif shfVal == "N/A,err":
+                code = mkerror(argerror, "shift value unrecognizable")
+            elif shfVal == "N/A,val":
+                code = mkerror(valerror, "shift value out of range")
             else:
                 shfVal = exactbit(shfVal, 4)
-
-                if shfDir == "dwn":
-                    code = "0110"+shfReg[1:5]+"0"+shfVal+"0000000000000000000"
-                elif shfDir == "_up":
-                    code = "0110"+shfReg[1:5]+"1"+shfVal+"0000000000000000000"
-                else:
-                    code = "N/A"
-                    errors.append(str(lineNo+1)+argerror+"\n")
+                code = "0110"+shfReg[1:]+shfDir+shfVal+19*"0"
 
     elif inst == "MEM":     #memory access instruction: 7, 0111             MEM p+ins rg1 rg2; MEM DMP adr val; REFACTOR V2 COMPLETE
         if len(contents) != 4:
@@ -456,90 +470,6 @@ while rawLine:
             else:
                 code = "0111"+memPlc+memIns+memRg1[1:]+memRg2[1:]+17*"0"+"1"
 
-
-        """if length != 15 and line[4:7] != "dmp":
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
-        elif length < 13 and line[4:7] == "dmp":
-            errors.append(str(lineNo+1)+lenerror+"\n")
-            code = "N/A"
-        else:
-            if line[4:7] == "dmp":      #memory dump
-                dmpAddr = line[8:11]
-                dmpVal = line[12:length]
-
-                dmpAddrVal = 0
-
-                for i in range(3):
-                    if hex2dec(dmpAddr[-i-1]) == "N/A":
-                        dmpAddrVal = "N/A"
-                        break
-                    else:
-                        dmpAddrVal += (16**i)*int(dmpAddr[-i-1], 16)
-                dmpAddr = dmpAddrVal
-
-                dmpValEx = 0
-
-                if dmpVal[0:2] == "0b": #if given value is binary
-                    for i in range(len(dmpVal[2:len(dmpVal)])):
-                        if int(dmpVal[-(i+1)]) != 0 and int(dmpVal[-(i+1)]) != 1: #incorrect digit
-                            dmpValEx = "N/A"
-                            break
-                        else:
-                            bit = int(dmpVal[-(i+1)])*(2**i)
-                            dmpValEx += bit
-                    dmpVal = dmpValEx
-                elif dmpVal[0:2] == "0x": #if given value is hexadecimal
-                    for i in range(len(dmpVal[2:len(dmpVal)])):
-                        if hex2dec(dmpVal[-(i+1)]) == "N/A": #incorrect digit
-                            dmpValEx = "N/A"
-                            break
-                        else:
-                            hexa = int(hex2dec(dmpVal[-(i+1)]))*(16**i)
-                            dmpValEx += hexa
-                    dmpVal = dmpValEx
-                elif str.isdecimal(dmpVal) == False: #if given value cannot be recognized as hex, bin or decimal
-                    dmpVal = "N/A"
-
-                if dmpAddr == "N/A" or dmpVal == "N/A": #error checks
-                    errors.append(str(lineNo+1)+argerror+"\n")
-                    code = "N/A"
-                elif int(dmpAddr) > 2047 or int(dmpVal) > 65535:
-                    errors.append(str(lineNo+1)+valerror+"\n")
-                    code = "N/A"
-                else:
-                    dmpVal = exactbit(dmpVal, 16)
-
-                    dmpAddr = exactbit(dmpAddr, 11)
-
-                    code = "0111"+dmpAddr+dmpVal+"1"
-
-            elif line[4:7] == "dre" or line[4:7] == "dst" or line[4:7] == "ere" or line[4:7] == "est":
-                memPlc = line[4]
-                memIns = line[5:7]
-
-                if memPlc == "d":
-                    memPlc = "0"
-                elif memPlc == "e":
-                    memPlc = "1"
-
-                if memIns == "re":
-                    memIns = "0"
-                elif memIns == "st":
-                    memIns = "1"
-
-                memOp = register(line[8:11])
-                memAddr = register(line[12:15])
-
-                if memOp == "N/A" or memAddr == "N/A" or str.isdecimal(memOp) or str.isdecimal(memAddr):
-                    errors.append(str(lineNo+1)+regerror+"\n")
-                    code = "N/A"
-                else:
-                    code = "0111"+memPlc+memIns+memOp[1:5]+memAddr[1:5]+"000000000000000000"
-            else:
-                errors.append(str(lineNo+1)+argerror+"\n")
-                code = "N/A"""
-
     elif inst == "DSP":     #display access instruction: 8, 1000            DSP i/o reg; REFACTOR V2 COMPLETE
         if len(contents) != 3 and len(contents) != 4:
             code = mkerror(lenerror, "incorrect amount of arguments")
@@ -573,19 +503,19 @@ while rawLine:
             else:
                 code = "1000"+dspIO+dspReg[1:]+dspImd+(22*"0")
 
-    elif inst == "END":     #process halt instruction: F, 1111              END (exc)
-        exCode = line[4:length]
-        if len(exCode) == 0:
+    elif inst == "END":     #process halt instruction: F, 1111              END (exc); REFACTOR V2 COMPLETE
+        if len(contents) == 1:
             code = "1111"+28*"0"
-        elif str.isdecimal(exCode) == False:
-            errors.append(str(lineNo+1)+argerror+"\n")
-            code = "N/A"
-        elif len(exCode) != 0 and int(exCode) < 65536:
-            exCode = exactbit(exCode, 16)
-            code = "1111"+str(exCode)+"000000000000"
-        elif len(exCode) != 0 and int(exCode) > 65535:
-            errors.append(str(lineNo+1)+valerror+"\n")
-            code = "N/A"
+        elif len(contents) == 2:
+            endCode = convbases(contents[1])
+            if endCode == "N/A,def" or endCode == "N/A,base":
+                code = mkerror(argerror, "exit code value unrecognizable")
+            elif endCode == "N/A,digit":
+                code = mkerror(argerror, "exit code value incorrectly defined in its base")
+            elif int(endCode) > 65535:
+                code = mkerror(valerror, "exit code value out of range")
+            else:
+                code = "1111"+exactbit(endCode, 16)+12*"0"
     
     elif inst == "":
         code = ""
