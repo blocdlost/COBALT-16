@@ -12,6 +12,8 @@ valerror = " [ERROR] Incorrect instruction argument(s): valueError "       #the 
 errorList = []
 errors = []
 
+# Tools
+
 def register(reg):
     """Converts registers rax-r4x into their 4-bit format\n
     Returns binary, signed or unsigned decimal and hexadecimal values unchanged\n
@@ -98,10 +100,9 @@ while rawLine:
     if comment == 0:
         mnemonic = ""
     elif comment != -1:
-        mnemonic = mnemonic[0:comment-1]
+        mnemonic = mnemonic[0:comment]
 
     line = mnemonic
-    length = len(line)
     contents = line.split()
     try:
         inst = contents[0]
@@ -516,6 +517,8 @@ while rawLine:
                 code = mkerror(valerror, "exit code value out of range")
             else:
                 code = "1111"+exactbit(endCode, 16)+12*"0"
+        else:
+            code = mkerror(lenerror, "incorrect amount of arguments")
     
     elif inst == "":
         code = ""
@@ -528,12 +531,8 @@ while rawLine:
     elif code == "":
         encodedFile.write("")
     else:
-        full = ""
-        for i in range(8):
-            curr = code[i*4:(i+1)*4]
-            curr = hex(int(curr, 2))
-            curr = curr[2:len(curr)]
-            full += curr
+        full = hex(int(code, 2))[2:]
+        full = "0"*(8-len(full))+full
         encodedFile.write(full+"\n")
 
 
