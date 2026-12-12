@@ -33,12 +33,12 @@ _Ideas for what could come next, what is planned and what is currently being wor
 
 Full documentation: a full walkthrough and explanation of how the CPU operates on the near-lowest level (structure-wise) and how it actually handles instructions, memory, registers, etc.
 
+High(er)-level language: a compiler for a somewhat-high-level language to be compiled into COBALT-assembly.
+This is mostly for myself as this is not professional and experimental, but if I get it to a working level I might release it here as well.
+
 **Planned**
 
 FPGA support: it is planned that the circuit is going to be tested on an FPGA, however the circuit is still far from being done to be tested thoroughly.
 
 Stack, functions: callstack instructions with push and pop capabilities; this would also allow for functions to be made and called more easily.
 The basic plan and idea is done for this, however nothing of it has been implemented in anything yet.
-
-High(er)-level language: a compiler for a somewhat-high-level language to be compiled into COBALT-assembly.
-This is mostly for myself as this is not professional and experimental, but if I get it to a working level I might release it here as well.
