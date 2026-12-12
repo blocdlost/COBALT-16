@@ -34,6 +34,7 @@ COBALT-16 Instruction Set - Dictionary and explanations
             - B: DMP, adr, val          0111 dddddddddddvvvvvvvvvvvvvvvv1	"memory dump"
  1000 8 DSP - A: way, rg1               1000 waaaa0----------------------	"display access to memory"
             - B: way, rg1, IMD          1000 waaaa1----------------------	"display access to immediate"
+ 1001 9 CFG - A: way, pnm				1001 wppp------------------------	"configure display ports"
  1111 F END - A:                        1111 ----------------------------	"empty halt"
             - B: exc                    1111 xxxxxxxxxxxxxxxx------------	"halt with exit code"
 
@@ -318,6 +319,19 @@ COBALT-16 Instruction Set - Dictionary and explanations
  		- Decoded position: @ 'aaaa'
  		
  		(imd: Immediate: imd)
+
+ > 1001 9 CFG = Configure Ports | A. CFG way pnm
+ 	A. Configures which port is currently accessible, i.e. which input port is going to actually transfer data from outside the CPU, and which output port is going to actually inherit the output data.
+	- Arguments:
+		way: Port direction/way (which direction the port faces)
+		- Possible entries:
+			inp - configure input ports
+			out - configure output ports
+		- Decoded position: [inp, out] -> [1, 0] @ 'w'
+
+		pnm: Port number (which port)
+		- Possible entries: decimal (3 bits)
+		- Decoded position: @ 'ppp'
 
  > 1111 F END = Process Halt | A. END | B. END exc
  	A. Halts the process (stops the clock) and writes out 0 as exit code.

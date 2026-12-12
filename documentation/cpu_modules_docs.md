@@ -1,9 +1,10 @@
 # CPU input and output "modules":
 ## Basics
 
-**What are modules**: Modules are subcircuits of the main CPU circuitry, inside Logisim Evolution. These custom circuit "packages", *modules* allow the user to meaningfully interact with the process that is running on the computer, by the `DSP` input and output instructions.
+**What are modules**: Modules are subcircuits of the main CPU circuitry, inside Logisim Evolution. These custom circuit "packages", *modules* allow the user to meaningfully interact with the process that is running on the computer, by the `DSP` and `CFG` input and output instructions.
 
-**How to use modules**: Currently, the UI (I/O port) of the computer is only available for 1 input and 1 output slot, however this will change in the future. For the meantime, the input port (that goes *inside* the CPU) should be linked up to a module's output pin, and the output port (that goes *outside* the CPU) should be linked up to a module's input pin. If bitsizes conflict with each other, adjust them with splitters. If the module contains a 'clock' or 'clk' pin, it should be connected to the CPU's own 'clk' port, so the module stays synchronized with the computer. If an *output* module contains an 'en' or 'enable' pin, it should be connected to the 'out_en' port of the computer, to synchronize when the process actually wants the output to register.
+**How to use modules**: The CPU in its current version contains 8 input and 8 output 2 byte ports, which you can link up modules to. Output (display) modules' 'input' pin should be connected to the next free *output* port, and the modules' 'enable' pin should be connected to the according *out_en* port, so the number of both ports align in order for the enabling signal to reach the module. Input modules' 'output' pin should be connected to the next free *input* port.
+The process should decide at a current moment which input/output port should be enabled with the `CFG` instruction, and the same modules in the same unchanged program should be connected to the same ports.
 
 In this documentation, *input* and *output* modules will be separately discussed. Each module is explained via *purpose/function*, *appearance*, *pins*, *input* and *output specifications*, and the *circuit inside* the module.
 

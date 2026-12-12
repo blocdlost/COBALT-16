@@ -45,7 +45,7 @@ def register(reg):
             else:
                 return "N/A"
 
-def exactbit(val, bits):
+def exactbit(val, bits): # is literally just .zfill()
     """Returns a binary string with exact specified bit length from a decimal value"""
     val = int(val)
     val = bin(val)[2:len(bin(val))]
@@ -521,6 +521,41 @@ def InstDsp(contents):
         else:
             return "1000"+dspIO+dspReg[1:]+dspImd+(22*"0")
 
+def InstCfg(contents):
+    """'CFG' - Configure ports instruction | Opcode '1001'\n
+    Syntax: CFG way pnm
+    > Sets which input/output port is accessible."""
+    if len(contents) != 3:
+        return mkerror(lenerror, "incorrect amount of arguments")
+    else:
+        cfgIO = contents[1]
+        cfgNum = contents[2]
+
+        match cfgIO:
+            case "inp":
+                cfgIO = "1"
+            case "out":
+                cfgIO = "0"
+            case _:
+                cfgIO = "N/A"
+
+        try:
+            if int(cfgNum) > 7 or int(cfgNum) < 0:
+                cfgNum = "N/A,val"
+            else:
+                cfgNum = exactbit(cfgNum, 3)
+        except ValueError:
+            cfgNum = "N/A,err"
+
+        if cfgIO == "N/A":
+            return mkerror(argerror, "port way unrecognizable")
+        elif cfgNum == "N/A,err":
+            return mkerror(argerror, "port number unrecognizable")
+        elif cfgNum == "N/A,val":
+            return mkerror(valerror, "port number out of range")
+        else:
+            return "1001"+cfgIO+cfgNum+24*"0"
+
 def InstEnd(contents):
     """'END' - End/Process halt instruction | Opcode '1111'\n
     Syntax: END (excode)
@@ -591,6 +626,8 @@ while rawLine:
             code = InstMem(contents)
         case "DSP":
             code = InstDsp(contents)
+        case "CFG":
+            code = InstCfg(contents)
         case "END":
             code = InstEnd(contents)
         case "":

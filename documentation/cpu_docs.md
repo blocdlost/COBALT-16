@@ -65,7 +65,7 @@ Unlike standard memory in most of computers, in this design it is split into 2 p
 
 -----
 
-**Input/Output, UI**: As aforementioned in the *RAM* section, the CPU is capable of outputting values and to receive input values, either from/to entries in memory, or directly from/into registers. There currently are 2 display and 1 keyboard "modules" to attach to the processor's output and input pins respectively, and with the right program to use them fruitfully.
+**Input/Output, UI**: As aforementioned in the *RAM* section, the CPU is capable of outputting values and to receive input values, either from/to entries in memory, or directly from/into registers. There currently are 2 display and 1 keyboard "modules" (see: module docs) to attach to any of the processor's 8 output and 8 input pins respectively and use as a custom UI for the program.
 
 ![io](docs-img/cpu_io.png)
 
