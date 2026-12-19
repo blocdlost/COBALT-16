@@ -45,12 +45,15 @@ def register(reg):
             else:
                 return "N/A"
 
-def exactbit(val, bits): # is literally just .zfill()
-    """Returns a binary string with exact specified bit length from a decimal value"""
-    val = int(val)
-    val = bin(val)[2:len(bin(val))]
-    val = (bits-len(val))*"0"+str(val)
-    return val
+def exactbit(val, bits):
+    """Returns a binary string with exact specified bit length from a decimal value\n
+    int => bin(length=bits)"""
+    val = bin(int(val))[2:]
+    return val.zfill(bits)
+    #val = int(val)
+    #val = bin(val)[2:len(bin(val))]
+    #val = (bits-len(val))*"0"+str(val)
+    #return val
 
 def convbases(value):
     """Converts binary and hexadecimal values into decimal\n
@@ -451,7 +454,7 @@ def InstMem(contents):
         elif dmpVal == "N/A,def" or dmpVal == "N/A,base":
             return mkerror(argerror, "dump value unrecognizable")
         else:
-            dmpVal = exactbit(dmpVal, 16)
+            dmpVal = exactbit(twoscomp(dmpVal, 16), 16)
             return "0111"+dmpAddr+dmpVal+"1"
 
     else: # standard memory access
@@ -598,8 +601,7 @@ while rawLine:
     elif comment != -1:
         mnemonic = mnemonic[0:comment]
 
-    line = mnemonic
-    contents = line.split()
+    contents = mnemonic.split()
     try:
         inst = contents[0]
     except IndexError:
