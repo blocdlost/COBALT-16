@@ -2,8 +2,8 @@ COBALT-16 Instruction Set - Dictionary and explanations
 
 -Legend:
  bbbb H ins - A: op1, op2, ...		bbbb ssssssssssssssssssssssssssss
- 	    - B: op1, op2, ...		bbbb ssssssssssssssssssssssssssss
- 	    -...
+            - B: op1, op2, ...		bbbb ssssssssssssssssssssssssssss
+            -...
 
  > bbbb: 4-bit Opcode
  > H: Hexadecimal Opcode
@@ -34,7 +34,7 @@ COBALT-16 Instruction Set - Dictionary and explanations
             - B: DMP, adr, val          0111 dddddddddddvvvvvvvvvvvvvvvv1	"memory dump"
  1000 8 DSP - A: way, rg1               1000 waaaa0----------------------	"display access to memory"
             - B: way, rg1, IMD          1000 waaaa1----------------------	"display access to immediate"
- 1001 9 CFG - A: way, pnm				1001 wppp------------------------	"configure display ports"
+ 1001 9 CFG - A: way, pnm		1001 wppp------------------------	"configure display ports"
  1111 F END - A:                        1111 ----------------------------	"empty halt"
             - B: exc                    1111 xxxxxxxxxxxxxxxx------------	"halt with exit code"
 
@@ -53,7 +53,7 @@ COBALT-16 Instruction Set - Dictionary and explanations
  > hexadecimal: (... = x bits equivalent)
  		0x0 - 0x...F -> 0 - 1...1
  
- > decimal: (max = maximum decimal value of x bits equivalent)
+ > decimal: (max = maximum decimal value of x bits equivalent, 2^x)
  		0 - max -> 0 - 1...1
  
  Legend for dictionary: (pattern)
@@ -178,13 +178,13 @@ COBALT-16 Instruction Set - Dictionary and explanations
 			3rd symbol: (flag "true/false")
 			 [t, f -> 1, 0] @ 't'
 			
-	        rg1: First comparable register (stands before the relation)
+		rg1: First comparable register (stands before the relation)
 		- Possible entries: registers
 	        - Decoded position: @ 'aaaa'
 	        
-	        rg2: Second comparable register (stands after the relation)
+		rg2: Second comparable register (stands after the relation)
 		- Possible entries: registers
-	        - Decoded position: @ 'bbbb'
+		- Decoded position: @ 'bbbb'
 
 	B. Jumps to specified (dynamic or static) line ('adr') unconditionally (whenever RIP reaches the instruction).
 	- Arguments:
@@ -243,7 +243,7 @@ COBALT-16 Instruction Set - Dictionary and explanations
  		
  		dir: Direction (to shift)
  		- Possible entries:
- 			_up - shift up (towards left; increase value by 2^val)
+ 			up - shift up (towards left; increase value by 2^val)
  			dwn - shift down (towards right; decrease value by 2^val)
  		- Decoded position: [_up, dwn] -> [1, 0] @ 'i'
  		
@@ -287,7 +287,7 @@ COBALT-16 Instruction Set - Dictionary and explanations
 		- Decoded position: @ 'ddddddddddd'
 		
 		val: Value
-		- Possible entries: binary, hexadecimal, or decimal (16 bits)
+		- Possible entries: binary, hexadecimal, or decimal¹ (16 bits)
 		- Decoded position: @ 'vvvvvvvvvvvvvvvv'
 
 
